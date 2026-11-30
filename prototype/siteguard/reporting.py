@@ -13,6 +13,8 @@ def report(obs, ctx):
     for i, w in enumerate(obs['workers']):
         if not isinstance(w, dict) or any(w.get(k) not in STATES for k in ['helmet', 'vest']) or any(not isinstance(w.get(k), str) for k in ['location', 'notes']):
             raise Problem('Invalid AI PPE observation.', 502)
+        if obs['quality'] == 'unusable':
+            w = dict(w, helmet='unclear', vest='unclear')
         issues, unknown = [], []
         for item, policy in [('helmet', ctx['head']), ('vest', ctx['vest'])]:
             state = w[item]

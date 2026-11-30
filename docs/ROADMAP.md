@@ -1,6 +1,6 @@
 # Development roadmap
 
-Only Phase 1 is authorized in the current task. Phase 2 requires explicit approval; completing documentation does not authorize training or dataset preparation.
+The original phased roadmap describes the planned native mobile and on-device model. Dataset preparation work exists in model/. A separate, runnable hosted-vision Python prototype exists in prototype/ for workflow development; it does not satisfy the on-device model or mobile phase gates. Further training requires a licensed dataset and an agreed evaluation plan.
 
 | Phase | Deliverables | Exit evidence |
 | --- | --- | --- |
@@ -13,8 +13,7 @@ Only Phase 1 is authorized in the current task. Phase 2 requires explicit approv
 
 ## Decisions before Phase 2 work
 
-- Obtain explicit approval to begin Phase 2.
-- Confirm dataset acquisition/license permissions and data provenance. No datasets have been downloaded or evaluated in Phase 1.
+- Confirm dataset acquisition/license permissions and data provenance. Review the recorded dataset audit and preparation evidence before training.
 - Plan the worker/hard-hat/vest label mapping, assessability annotations, independent smartphone evaluation set, and site-separated splits.
 - Shortlist lightweight YOLO variants and investigate export/plugin/license constraints before choosing a model that cannot be deployed.
 - Establish the initial quality goals, especially missed-concern tolerance; agree on device/latency/battery budgets before performance acceptance.

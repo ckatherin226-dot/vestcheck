@@ -111,3 +111,8 @@ Thumbs.db
 *.log
 *.swp
 *.swo
+
+# Prototype configuration and runtime data
+.streamlit/secrets.toml
+/prototype/uploads/
+/prototype/data/

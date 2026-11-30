@@ -1,13 +1,14 @@
 """Python-native UI: capture, inspect, review and export."""
 import os
 import hashlib
-from .database import init, history
+from .database import init, history, get_reviews, record_review, REVIEW_STATES
 from .demo import sample_report
 from .errors import Problem
 from .image_processing import image_data_url, normalize_image
 from .inspection import analyze
 from .regulations import NOTICE, RULES
 from .reporting import export_json
+from .pdf_export import export_pdf
 
 HEAD = {'unknown': 'Unknown – confirm hazards', 'required': 'Required – hazard or site policy', 'not_required': 'Not required – reviewer-established'}
 VEST = {'unknown': 'Unknown – confirm policy', 'site': 'Required – site policy', 'road': 'Required – road / highway work zone', 'not_required': 'Not required – reviewer-established'}
@@ -33,16 +34,40 @@ def show_report(st, result):
     for action in result['actions']:
         st.write('• ' + action)
     st.warning(result['notice'])
-    st.download_button('Export inspection JSON', export_json(result), f"siteguard-{result['id']}.json", 'application/json')
+    st.subheader('Human review')
+    if result['mode'] == 'demo':
+        st.caption('Fictional samples cannot be recorded as actual inspections.')
+        reviews = []
+    else:
+        st.caption('Record your review of the observations, not a legal compliance decision. Do not include personal identifiers.')
+        with st.form('review_' + result['id'], clear_on_submit=True):
+            outcome = st.selectbox('Review outcome', REVIEW_STATES)
+            notes = st.text_area('Findings and corrective-action notes', max_chars=2000)
+            if st.form_submit_button('Save review'):
+                try:
+                    record_review(result['id'], outcome, notes)
+                    st.success('Review recorded.')
+                except Problem as exc:
+                    st.error(exc.message)
+        reviews = get_reviews(result['id'])
+        if not reviews:
+            st.warning('No saved human review.')
+        for review in reviews:
+            st.write(review['created'] + ' | ' + review['outcome'])
+            st.write(review['notes'])
+    export = dict(result, reviews=reviews)
+    pdf_col, json_col = st.columns(2)
+    pdf_col.download_button('Download PDF report', export_pdf(export), f"vestcheck-{result['id']}.pdf", 'application/pdf')
+    json_col.download_button('Download JSON', export_json(export), f"vestcheck-{result['id']}.json", 'application/json')
 
 def main():
     import streamlit as st
-    st.set_page_config(page_title='VestCheck | SiteGuard prototype', page_icon='⛑️', layout='wide')
+    st.set_page_config(page_title='VestCheck', page_icon='⛑️', layout='wide')
     init()
     st.title('VestCheck | Construction PPE screening')
     st.warning(NOTICE)
     ready = bool(os.environ.get('OPENAI_API_KEY'))
-    st.caption('Live AI configured' if ready else 'Live AI unavailable — configure OPENAI_API_KEY. Fictional sample available.')
+    st.caption('Live AI credentials configured (connection not yet verified)' if ready else 'Live AI unavailable — configure OPENAI_API_KEY. Fictional sample available.')
     left, right = st.columns([1, 1.25])
     with left:
         st.subheader('01 / Capture site evidence')

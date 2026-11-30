@@ -10,7 +10,7 @@ class FrontendTests(unittest.TestCase):
         try:
             from streamlit.testing.v1 import AppTest
         except ImportError:
-            self.skipTest('Install requirements-ui.txt for UI testing')
+            self.fail('Streamlit must be installed from requirements.txt')
         from siteguard import database
         with tempfile.TemporaryDirectory() as folder, patch.object(database, 'DB', Path(folder)/'ui.sqlite3'), patch.dict(os.environ, {'OPENAI_API_KEY':''}):
             app = AppTest.from_file(str(Path(__file__).resolve().parents[1]/'app.py')).run()

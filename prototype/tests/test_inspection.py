@@ -35,3 +35,9 @@ class Tests(unittest.TestCase):
         with self.assertRaises(Problem): analyze({'image':img()})
     def test_malformed_observations(self):
         with self.assertRaises(Problem): report({'quality':'adequate','workers':[None]},self.ctx)
+
+    def test_unusable_does_not_flag_or_clear(self):
+        result = report(obs(helmet='absent', quality='unusable'), self.ctx)
+        self.assertEqual(result['summary']['flags'], 0)
+        self.assertEqual(result['summary']['unclear'], 1)
+        self.assertEqual(result['workers'][0]['helmet'], 'unclear')
