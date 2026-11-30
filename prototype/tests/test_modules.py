@@ -29,3 +29,24 @@ class ModuleTests(unittest.TestCase):
             with self.assertRaises(Problem):
                 inspection.analyze({'image': img(), 'consent': True})
             save.assert_not_called()
+
+    def test_review_and_exports(self):
+        from siteguard.pdf_export import export_pdf
+        from siteguard.errors import Problem
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.object(database, 'DB', Path(folder)/'review.sqlite3'), patch.object(inspection, 'detect_ppe', return_value=obs(helmet='absent')):
+                database.init()
+                result = inspection.analyze({'image': img(), 'consent': True, 'head': 'required', 'vest': 'site'})
+                database.record_review(result['id'], 'Concern confirmed', 'Supervisor checked <helmet>.')
+                database.record_review(result['id'], 'Further action needed', 'Follow up tomorrow.')
+                reviews = database.get_reviews(result['id'])
+                self.assertEqual(len(reviews), 2)
+                self.assertEqual(database.history()[0], result)
+                self.assertTrue(export_pdf(dict(result, reviews=reviews)).startswith(b'%PDF'))
+                self.assertIn(b'Concern confirmed', export_json(dict(result, reviews=reviews)))
+                with self.assertRaises(Problem):
+                    database.record_review('DEMO', 'Concern confirmed', 'Not a real report.')
+                with self.assertRaises(Problem):
+                    database.record_review(result['id'], 'Concern confirmed', ' ')
+                with self.assertRaises(Problem):
+                    database.save(sample_report())
